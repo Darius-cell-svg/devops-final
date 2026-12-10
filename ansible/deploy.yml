@@ -1,0 +1,44 @@
+---
+- name: Deploy devops-final stack on localhost
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    project_dir: /opt/devops-final
+    repo_root: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Check docker
+      command: docker --version
+      register: docker_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Install docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: true
+      when: docker_check.rc != 0
+
+    - name: Create project directory
+      file:
+        path: "{{ project_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Copy compose files
+      copy:
+        src: "{{ repo_root }}/{{ item }}"
+        dest: "{{ project_dir }}/{{ item }}"
+        mode: '0644'
+      loop:
+        - docker-compose.yml
+        - prometheus.yml
+
+    - name: Start stack
+      command: docker compose up -d --build
+      args:
+        chdir: "{{ project_dir }}"
+      register: compose_up
+      changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr"

@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.git
+.github
+test
+ansible
+*.md
+docker-compose.yml
+prometheus.yml
